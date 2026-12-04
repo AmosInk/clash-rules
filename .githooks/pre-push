@@ -1,0 +1,19 @@
+#!/bin/sh
+# 由规则仓库 scripts/install_release_hooks.py 生成；不要在本仓库复制业务逻辑。
+# pre-push：转发到规则仓库的 release.py check，并做归档门禁（check_changes.py）。
+set -eu
+
+RULES_REPO=${RULES_REPO:-$(git config --get rules.repo || true)}
+if [ -z "$RULES_REPO" ]; then
+    echo "[pre-push] 未配置 rules.repo，跳过规则仓库发版检查，不阻断推送。" >&2
+    exit 0
+fi
+if [ ! -f "$RULES_REPO/scripts/release.py" ]; then
+    echo "[pre-push] 规则仓库脚本不存在：$RULES_REPO/scripts/release.py；跳过检查，不阻断推送。" >&2
+    exit 0
+fi
+
+python3 "$RULES_REPO/scripts/release.py" check
+if [ -f "$RULES_REPO/scripts/check_changes.py" ]; then
+    python3 "$RULES_REPO/scripts/check_changes.py" --root .
+fi

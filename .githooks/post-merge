@@ -1,0 +1,19 @@
+#!/bin/sh
+# 由规则仓库 scripts/install_release_hooks.py 生成；不要在本仓库复制业务逻辑。
+# post-merge：只在 main 上转发到规则仓库的 release.py apply --auto。
+set -eu
+
+RULES_REPO=${RULES_REPO:-$(git config --get rules.repo || true)}
+if [ -z "$RULES_REPO" ]; then
+    echo "[post-merge] 未配置 rules.repo，跳过规则仓库自动发版，不阻断合并后流程。" >&2
+    exit 0
+fi
+if [ ! -f "$RULES_REPO/scripts/release.py" ]; then
+    echo "[post-merge] 规则仓库脚本不存在：$RULES_REPO/scripts/release.py；跳过自动发版，不阻断合并后流程。" >&2
+    exit 0
+fi
+
+branch=$(git rev-parse --abbrev-ref HEAD)
+if [ "$branch" = "main" ]; then
+    python3 "$RULES_REPO/scripts/release.py" apply --auto
+fi
