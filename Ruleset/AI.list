@@ -1,21 +1,17 @@
 # 内容：AI平台-国外
 # 域名后缀匹配
+# 本文件只保留上游 ACL4SSR AI.list + OpenAi.list（同分组、紧随其后）未覆盖的条目
+# 已删除重复项：auth0 子域、cloudflare 挑战、sentry、stripe、notebooklm 三条（由上游覆盖）
+# 另删文件内冗余 DOMAIN,opencode.ai（本文件 DOMAIN-KEYWORD,opencode 已覆盖）
+# 上游未收录：opencode、ai.com、ciciai、civitai、opendns、opera-api；比上游更宽：chatgpt、statsigapi.net、aistudio.google.com
 # DOMAIN,copilot.microsoft.com
 DOMAIN-KEYWORD,chatgpt
 DOMAIN-KEYWORD,opencode
-DOMAIN,opencode.ai
 DOMAIN-SUFFIX,ai.com
 DOMAIN-SUFFIX,aistudio.google.com
 # DOMAIN-SUFFIX,bing.com
-DOMAIN-SUFFIX,cdn.auth0.com
-DOMAIN-SUFFIX,challenges.cloudflare.com
 DOMAIN-SUFFIX,ciciai.com
 DOMAIN-SUFFIX,civitai.com
 DOMAIN-SUFFIX,opendns.com
 DOMAIN-SUFFIX,opera-api.com
-DOMAIN-SUFFIX,sentry.io
 DOMAIN-SUFFIX,statsigapi.net
-DOMAIN-SUFFIX,stripe.com
-DOMAIN-SUFFIX,notebooklm.google
-DOMAIN,notebooklm.google.com
-DOMAIN-SUFFIX,notebooklm.google.com
