@@ -1,0 +1,13 @@
+# 内容：WorkBuddy / CodeBuddy 国际版（腾讯）
+# 依据：官方 CLI 包 @tencent-ai/codebuddy-code 的 product.json 端点配置（endpoint=https://www.codebuddy.ai）
+#       + 证书透明度日志与 DNS 枚举（2026-12-04）
+# 已确认主机（均由下列后缀覆盖）：www.workbuddy.ai、api.workbuddy.ai、server.workbuddy.ai、
+#   db.workbuddy.ai、staging.workbuddy.ai、www.codebuddy.ai、api.codebuddy.ai、
+#   download.codebuddy.ai、staging.codebuddy.ai
+# 不使用 IP-CIDR：端点全部落在 EdgeOne/腾讯云 CDN 共享 IP（43.168.20.186、43.168.22.113 等），
+#   按 IP 匹配会误伤无关站点
+DOMAIN-SUFFIX,workbuddy.ai
+DOMAIN-SUFFIX,codebuddy.ai
+# 国内版（已排除）：workbuddy.cn、codebuddy.cn、codebuddy.net、copilot.tencent.com
+# 第三方共用（已排除）：dscache-intl.cloudcachetci.com、galileotelemetry.tencent.com、aegis.qq.com、beacon.qq.com
+# 归属存疑（已排除）：workbuddy.link
