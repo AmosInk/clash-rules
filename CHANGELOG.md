@@ -4,6 +4,8 @@
 
 ### 新增
 
+- 新增 `DOMAIN,lightmake.site` 到 `Ruleset/WorkBuddy.list`：WorkBuddy / CodeBuddy VS Code 插件（`Tencent-Cloud.coding-copilot` 4.12.44272834）的技能市场后端，归属未证实，故只按精确域名收录、不加 `DOMAIN-SUFFIX`。
+
 ### 变更
 
 - 新增 `README.md`：目录结构、自有规则集对照、订阅 URL 形态、加规则与加分组的操作步骤。

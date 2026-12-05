@@ -8,6 +8,16 @@
 #   按 IP 匹配会误伤无关站点
 DOMAIN-SUFFIX,workbuddy.ai
 DOMAIN-SUFFIX,codebuddy.ai
+# VS Code 插件端点：国际版 www.codebuddy.ai（product.external.json 的 endpoint 与 product.json 的
+#   authentication.attributes.externalDomain 双处互证），已由上面的 codebuddy.ai 后缀覆盖；插件包内
+#   workbuddy.ai 零命中，workbuddy.ai 的收录依据仍是证书与桌面端实际使用
+# VS Code 插件技能市场后端：Tencent-Cloud.coding-copilot 4.12.44272834 的 out/extension/index.js
+#   硬编码 https://lightmake.site，请求 /api/skills 与 /api/v1/categories，并列入插件的下载主机
+#   信任表（与 .codebuddy.ai、.myqcloud.com、.tencent-cloud.net 同一处 DOWNLOAD_ERROR 校验）
+# DNS 为腾讯云 CLB 客户实例（lb-*.clb.gz-tencentclb.com → 159.75.176.79），证书 TrustAsia DV、
+#   无组织信息，归属未证实；故只按精确域名收录、不加后缀：crt.sh 全量仅 3 个名字、根域仅 API
+#   （GET / 返回 405）无页面、无第三方共用，域名若易主也不至于扩大误伤
+DOMAIN,lightmake.site
 # 国内版（已排除）：workbuddy.cn、codebuddy.cn、codebuddy.net、copilot.tencent.com
 # 第三方共用（已排除）：dscache-intl.cloudcachetci.com、galileotelemetry.tencent.com、aegis.qq.com、beacon.qq.com
 # 归属存疑（已排除）：workbuddy.link
