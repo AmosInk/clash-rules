@@ -13,6 +13,7 @@
 ### 变更
 
 - 新增 `README.md`：目录结构、自有规则集对照、订阅 URL 形态、加规则与加分组的操作步骤。
+- `docs/recommended-config.md` 的「节点选择建议」补充：同一香港 IDC 段被 Google 判成深圳/广州的实测对照表、出口 IP 挑选优先级、链式代理（`dialer-proxy`）叠静态香港 IP 的写法与两步验收、以及 Gemini 支持地区包含 Hong Kong/Taiwan 的来源。
 - 精简 `Ruleset/AI.list`：删除 8 条与上游 ACL4SSR `AI.list` / `OpenAi.list` 重合或更窄的规则，规则 17 条→9 条、文件 21 行→17 行（含新增的 4 行头部说明），行为不变。
 
 ### 修复

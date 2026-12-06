@@ -139,6 +139,60 @@ uci commit dhcp
 
 把两类需求放进同一个分组，就会出现「换了解锁节点、搜索开始弹验证码」的来回拉扯。
 
+### 实测：香港出口也可能被 Google 判成中国
+
+同一个香港 IDC 段（`AS140042 Zhipinshang (Hongkong)`）内的不同 IP，公共 GeoIP 库全部判 HK，但 Google 给出的地区是中国城市：
+
+| Google 报的 IP | 公共库（ipinfo / db-ip / 国内 vore 库） | Google 报的地区 |
+|---|---|---|
+| `103.147.200.11` | Hong Kong（Mong Kok） | 深圳 |
+| `103.147.200.18` | Hong Kong（Mong Kok） | 广州 |
+| `104.28.254.47`（Cloudflare WARP） | Singapore（AS13335） | 重庆 |
+
+判据：**站点自己报出的 IP 才是真相**，公共库说 HK 不代表 Google 认 HK。查法：触发一次 `https://gemini.google.com/app` 的验证页（或 `https://www.google.com/sorry`），页面上的 `IP 地址：x.x.x.x` 就是 Google 的视角；再用 `ipinfo.io/<这个 IP>` 看它的 ASN 与归属，两边不一致时以 Google 为准。
+
+同类现象的原因不是分流也不是 DNS：Google 的地理判断由 TCP 源 IP 决定，而它对小型 IDC 段的自有库与公开库可以完全不同。
+
+### 出口 IP 的挑选优先级
+
+1. **电信级 ISP 段**（例如 HiNet `AS3462`）或**大厂云**（AWS / 阿里云 / 腾讯云的香港区）——Google 的地理判断稳定；
+2. **独享、无滥用历史**的静态 IP；
+3. 避开：小 IDC 的香港段（尤其节点名带「中转 / 直连 / 家宽」字样的）、Cloudflare WARP / `AS13335`——后者除了地理乱跳，还会稳定触发「异常流量」验证码。
+
+### 在代理之后再叠一层静态香港 IP
+
+机场节点的出口被 Google 判成中国时，可以把最终出口换成自己的静态香港 IP。这个方案成立需要两个前提：**Google 按最后一跳的源 IP 判地理**，以及**该 IP 声誉干净**（独享、未被滥用）。两条同时成立才会既纠正地区又消掉验证码。
+
+mihomo 的链式代理写法（`dialer-proxy` 让第一跳经机场节点拨号，最终出口是静态 IP；静态 IP 可直连时也可以不写这一项）：
+
+```yaml
+proxies:
+  - name: "HK-Static"
+    type: vmess                  # 或 ss / trojan
+    server: <静态香港 IP>
+    port: 443
+    uuid: <占位，按你的协议替换>
+    dialer-proxy: "机场节点"      # 可选：静态 IP 直连不通时经机场节点中转
+```
+
+然后把 `📢 谷歌` 分组指向 `HK-Static`。
+
+验收两步：
+
+```sh
+# 1) 先看这个静态 IP 在公共库里的归属与 ASN
+curl -s https://ipinfo.io/<静态香港 IP>/json
+# 2) 再触发一次 https://gemini.google.com/app 的验证页，读页面上的「IP 地址：」
+```
+
+若 `ipinfo` 判 HK 而 Google 仍报中国城市，说明该 IP 所在段也被 Google 判 CN，只能换段；若 Google 报 HK 且不再弹验证码，说明换出口成功。
+
+⚠️ 不是所有「静态 IP」都干净：住宅代理池、被大量代理用户共用过的段，反而更容易触发验证码。
+
+### Gemini 的地区可用性
+
+Google 官方的「Gemini 应用支持的国家和地区」列表当前**包含 Hong Kong 与 Taiwan**（来源：`https://support.google.com/gemini/answer/13575153`，抓取于 2026-12-07）。因此用香港出口访问 Gemini 本身不违反地区限制；被拦时优先怀疑 IP 声誉与地理误判，而不是地区不可用。
+
 ## 安全与运维
 
 - **Clash API `secret` 出现在日志或配置输出里时应立即轮换**，并检查轮换后的配置已生效。本文档不记录任何 secret 值，排查时也不要把它贴进工单或聊天记录。
