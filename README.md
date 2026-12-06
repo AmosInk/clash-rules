@@ -47,6 +47,14 @@ git commit -am "feat: 说明"       # CHANGELOG.md 需同提交补条目
 git push origin main
 ```
 
+## 部署 AAAA 过滤
+
+```sh
+AAAA_HOSTS="<ssh 目标1> <ssh 目标2>" ./scripts/deploy_aaaa.sh
+```
+
+生成名单、下发到各设备的 dnsmasq、重启并自检（AAAA 应为 `::`、A 记录应正常），任一台失败自动回滚。详见 [推荐配置](docs/recommended-config.md)。
+
 ## 新增分组
 
 规则标志位与分组标志位的分组名必须逐字符一致（含 emoji 与空格），两处都要改：

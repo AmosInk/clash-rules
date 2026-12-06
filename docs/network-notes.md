@@ -92,7 +92,7 @@ dig +short AAAA ipv6.icanhazip.com @10.0.0.1
 
 **原因**：Clash 的 redir / HTTP 代理只接管 IPv4，IPv6 走本地直连；因此「走代理的域名集合」必须与「禁 AAAA 的域名集合」对齐。名单从分流规则本身生成，正是为了保持这个对齐。
 
-**修法**：见 [`docs/recommended-config.md`](recommended-config.md) 的「AAAA 过滤」一节——生成命令、两台设备的部署步骤、三条验证与回滚都写在那里，本文不重复。
+**修法**：见 [`docs/recommended-config.md`](recommended-config.md) 的「AAAA 过滤」一节——生成命令、两台设备的部署步骤、三条验证与回滚都写在那里，本文不重复。也可以用 `scripts/deploy_aaaa.sh` 一次完成生成、下发与自检。
 
 ### 案例 3：DNS 投毒与泄漏
 

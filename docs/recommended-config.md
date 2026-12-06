@@ -68,6 +68,17 @@ python3 scripts/gen_aaaa_filter.py --format dnsmasq --out /tmp/aaaa-block.conf
 
 ### 部署
 
+多台设备可用脚本一次完成「生成 → 下发 → 重启 → 自检 → 失败回滚」：
+
+```sh
+AAAA_HOSTS="owrt-home owrt-proxy" ./scripts/deploy_aaaa.sh          # 下发
+./scripts/deploy_aaaa.sh --dry-run owrt-home                         # 只看计划
+```
+
+脚本以 `AAAA_HOSTS` 或命令行参数给出 ssh 目标，不与本机拓扑强绑定；名单路径与 confdir 可用 `AAAA_CONF` / `AAAA_CONFDIR` 覆盖。任一台自检不通过（AAAA 未返回 `::` 或 A 记录为空）时会自动恢复该台的旧名单与旧 confdir。
+
+手工部署（不使用脚本）时：
+
 把生成的文件放到**两台设备**（`10.0.0.1` 与 `10.0.0.99`）的 `/etc/dnsmasq.d/aaaa-block.conf`，然后：
 
 ```sh

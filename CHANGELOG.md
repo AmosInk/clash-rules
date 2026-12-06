@@ -5,6 +5,7 @@
 ### 新增
 
 - 新增 `scripts/gen_aaaa_filter.py`：从 `Config/ClashConfig.ini` 中默认走代理的分组反查规则集，合并生成 AAAA 过滤名单（mosdns / dnsmasq / adguard 三种格式），防止 IPv6 直连泄漏；README 补使用说明与「封 DoH」配套要求。
+- 新增 `scripts/deploy_aaaa.sh`：一键生成 AAAA 过滤名单并下发到多台 dnsmasq 设备，部署后自检（AAAA 返回 `::`、A 记录非空），任一台失败自动恢复旧名单与旧 confdir；README 与 `docs/recommended-config.md` 同步补用法。
 - 新增 `DOMAIN,lightmake.site` 到 `Ruleset/WorkBuddy.list`：WorkBuddy / CodeBuddy VS Code 插件（`Tencent-Cloud.coding-copilot` 4.12.44272834）的技能市场后端，归属未证实，故只按精确域名收录、不加 `DOMAIN-SUFFIX`。
 - 新增 `docs/network-notes.md`：三层证据法（解析层/连接层/站点层）、本次四类真实案例的定位过程与判读表。
 - 新增 `docs/recommended-config.md`：DNS 与 respect-rules 推荐值、AAAA 过滤部署与回滚、WARP 节点的适用边界、安全与运维清单。
