@@ -56,6 +56,21 @@ custom_proxy_group=💬 分组名`select`[]🚀 节点选择`[]DIRECT
 
 改完跑 `python3 scripts/check_rules.py`，它会报出「规则引用了但不存在的分组」。
 
+## 生成 AAAA 过滤名单（防 IPv6 直连泄漏）
+
+IPv6 不经过代理时，走代理的域名若解析出 AAAA 会经本地 IPv6 直连，暴露真实归属。用本脚本从**分流规则本身**生成名单，保证「禁 AAAA 的域名集合 = 走代理的域名集合」：
+
+```sh
+python3 scripts/gen_aaaa_filter.py --stats              # 先看分组与条数
+python3 scripts/gen_aaaa_filter.py --format mosdns --out aaaa.mosdns.txt
+python3 scripts/gen_aaaa_filter.py --format dnsmasq --out aaaa.dnsmasq.conf
+python3 scripts/gen_aaaa_filter.py --format adguard --out aaaa.adguard.txt
+```
+
+判定规则：默认选项是 `DIRECT`/`REJECT` 的分组不参与过滤（沿首选项链传递解析，如 `📺 哔哩哔哩` → `🎯 全球直连` → `DIRECT`，故 B 站不受影响）；`🐟 漏网之鱼` 因目标无法枚举而排除，这一点属已知缺口。任一条规则集抓取失败时脚本以退出码 2 结束，不产出半份名单。
+
+配套必须做：在路由器上封掉对外的 DoH/DoT（TCP 853 与常见 DoH 域名），否则客户端自带 DoH 会绕过路由 DNS 拿到真实 AAAA。
+
 ## 来源
 
 规则来自公开上游（`ACL4SSR/ACL4SSR`、`blackmatrix7/ios_rule_script`）与自行验证的结果。个人使用，不提供订阅服务。

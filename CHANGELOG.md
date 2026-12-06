@@ -4,6 +4,7 @@
 
 ### 新增
 
+- 新增 `scripts/gen_aaaa_filter.py`：从 `Config/ClashConfig.ini` 中默认走代理的分组反查规则集，合并生成 AAAA 过滤名单（mosdns / dnsmasq / adguard 三种格式），防止 IPv6 直连泄漏；README 补使用说明与「封 DoH」配套要求。
 - 新增 `DOMAIN,lightmake.site` 到 `Ruleset/WorkBuddy.list`：WorkBuddy / CodeBuddy VS Code 插件（`Tencent-Cloud.coding-copilot` 4.12.44272834）的技能市场后端，归属未证实，故只按精确域名收录、不加 `DOMAIN-SUFFIX`。
 
 ### 变更
