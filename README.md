@@ -9,6 +9,8 @@
 | `Config/ClashConfig.ini` | subconverter 的 INI：规则标志位（`ruleset=`）与分组标志位（`custom_proxy_group=`） |
 | `Ruleset/*.list` | 自有规则集，每行一条 Clash 规则，`#` 开头为注释 |
 | `scripts/check_rules.py` | INI 与 Ruleset 一致性校验 |
+| `docs/network-notes.md` | 网络分层排查方法与本次排查记录 |
+| `docs/recommended-config.md` | 推荐配置（DNS、AAAA 过滤、节点选择、安全项） |
 | `AGENTS.md` | 项目专属工程约束，给 Agent 读，人类可跳过 |
 | `CHANGELOG.md` | 版本账本 |
 
@@ -74,3 +76,8 @@ python3 scripts/gen_aaaa_filter.py --format adguard --out aaaa.adguard.txt
 ## 来源
 
 规则来自公开上游（`ACL4SSR/ACL4SSR`、`blackmatrix7/ios_rule_script`）与自行验证的结果。个人使用，不提供订阅服务。
+
+## 文档
+
+- [网络排查笔记](docs/network-notes.md)：分层排查方法（解析层 / 连接层 / 站点层）、真实案例定位过程与判读表。
+- [推荐配置](docs/recommended-config.md)：DNS 与 `respect-rules` 推荐值、AAAA 过滤部署与回滚、WARP 节点的适用边界、安全与运维清单。

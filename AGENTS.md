@@ -52,3 +52,4 @@
 - 订阅生成器：subconverter（外部项目，本仓库只提供 INI 与规则集）
 - 上游规则集：`ACL4SSR/ACL4SSR`、`blackmatrix7/ios_rule_script`
 - 校验脚本：`scripts/check_rules.py`
+- 网络排查与推荐配置：`docs/network-notes.md`、`docs/recommended-config.md`
