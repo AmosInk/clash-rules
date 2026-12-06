@@ -193,6 +193,51 @@ curl -s https://ipinfo.io/<静态香港 IP>/json
 
 Google 官方的「Gemini 应用支持的国家和地区」列表当前**包含 Hong Kong 与 Taiwan**（来源：`https://support.google.com/gemini/answer/13575153`，抓取于 2026-12-07）。因此用香港出口访问 Gemini 本身不违反地区限制；被拦时优先怀疑 IP 声誉与地理误判，而不是地区不可用。
 
+### 购买某地区的 Gemini 套餐
+
+套餐与价格按地区不同（例如香港与台湾是两套价格与配额）。要买到某个地区的套餐，下面三件事必须同时成立，缺一项就会看到别的地区价格或直接买不了：
+
+| 条件 | 由谁决定 | 说明 |
+|---|---|---|
+| ① IP 被 **Google 判为该地区** | 出口 IP | 不是「IP 注册地在该地区」，而是 Google 自己在 `/sorry` 页印出的那个 IP 被判到该地区 |
+| ② Google Payments 资料国家是该地区 | 账号的 payments profile | **一旦填了法定地址就不能改**，只能新建 profile；每个国家只能有一个 |
+| ③ 支付方式可用于该地区 | 卡与账单地址 | 通常要求发卡行与账单地址在该地区 |
+
+②③ 的依据是 Google 官方说明："Once you've added a legal address, you can't change your home country. If you move to a new country, you'll need to create a new profile. You can only create one payments profile per country."（`https://support.google.com/payments/answer/6220310`，抓取于 2026-12-07）
+
+#### 零成本诊断
+
+挂着目标地区的节点，打开 `https://one.google.com/about/plans`，看币种：
+
+| 显示 | 含义 | 下一步 |
+|---|---|---|
+| 该地区币种（如香港为 `HKD`）且有对应套餐 | IP 层已通过 | 去确认付款资料国家与支付方式 |
+| 别的地区币种 | 走的是那个地区的 profile，或 IP 未生效 | 先查 IP 层 |
+| 人民币 / 提示不可用 | IP 被判成中国 | 换出口 IP |
+
+配合 `https://gemini.google.com/app` 的验证页读 `IP 地址：`，再用 `ipinfo.io/<该 IP>` 对照，就能同时确认「Google 眼里的 IP 归属」与「币种地区」。
+
+#### 出口 IP 方案对照
+
+| 方案 | 被 Google 判为目标地区的概率 | 购买时风控 | 成本 |
+|---|---|---|---|
+| 大厂云在目标地区的机房（AWS / GCP / 阿里云 / 腾讯云）自建 | 高 | 中等，可能要求额外验证 | 低 |
+| 独享住宅 / 家宽 IP | 最高 | 最低 | 高 |
+| 机场的「原生 IP / 独享 IP」增值项 | 看具体 IP | 看共享度 | 最省事 |
+| 机场共享 IDC 段（本次实测的 `AS140042`） | 低，已被判成中国 | 高，连续触发验证码 | — |
+| Cloudflare WARP | 低 | 极高 | — |
+
+「原生 IP」只说明注册地，不等于 Google 认它；唯一可信的判据仍是 `/sorry` 页上 Google 自报的 IP 与其地区。
+
+#### 购买顺序
+
+1. 先验 IP 层：`one.google.com/about/plans` 显示目标地区币种，且 Gemini 不弹验证码；
+2. 再验支付层：payments profile 国家是目标地区，支付方式可被该地区接受；不符时新建 profile（旧的不要动）；
+3. 最后购买：无痕窗口、固定节点，全程不要切换节点——付款过程中 IP 跳变容易触发订单审核或取消；
+4. 订阅生效后，日常使用对地区的要求通常宽松（Gemini 官方支持地区列表包含 Hong Kong 与 Taiwan）。
+
+付款资料国家不是目标地区时，**换再多 IP 也买不到该地区套餐**；反过来，profile 正确但 IP 被判错地区时，常见表现是能进购买页但价格或可用性异常。
+
 ## 安全与运维
 
 - **Clash API `secret` 出现在日志或配置输出里时应立即轮换**，并检查轮换后的配置已生效。本文档不记录任何 secret 值，排查时也不要把它贴进工单或聊天记录。

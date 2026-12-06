@@ -9,6 +9,7 @@
 - 新增 `DOMAIN,lightmake.site` 到 `Ruleset/WorkBuddy.list`：WorkBuddy / CodeBuddy VS Code 插件（`Tencent-Cloud.coding-copilot` 4.12.44272834）的技能市场后端，归属未证实，故只按精确域名收录、不加 `DOMAIN-SUFFIX`。
 - 新增 `docs/network-notes.md`：三层证据法（解析层/连接层/站点层）、本次四类真实案例的定位过程与判读表。
 - 新增 `docs/recommended-config.md`：DNS 与 respect-rules 推荐值、AAAA 过滤部署与回滚、WARP 节点的适用边界、安全与运维清单。
+- `docs/recommended-config.md` 新增「购买某地区的 Gemini 套餐」：三条件（Google 对 IP 的地区判定 / payments profile 国家 / 支付方式）、币种诊断表、出口 IP 方案对照与购买顺序。
 
 ### 变更
 
