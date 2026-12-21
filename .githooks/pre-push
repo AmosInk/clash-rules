@@ -3,6 +3,10 @@
 # pre-push：转发到规则仓库的 release.py check，并做归档门禁（check_changes.py）。
 set -eu
 
+PYTHON=${PYTHON:-/home/amos/.local/share/uv/tools/engineering-rules/bin/python}
+if [ ! -x "$PYTHON" ]; then
+    PYTHON=python3
+fi
 RULES_REPO=${RULES_REPO:-$(git config --get rules.repo || true)}
 if [ -z "$RULES_REPO" ]; then
     echo "[pre-push] 未配置 rules.repo，跳过规则仓库发版检查，不阻断推送。" >&2
@@ -13,7 +17,43 @@ if [ ! -f "$RULES_REPO/scripts/release.py" ]; then
     exit 0
 fi
 
-python3 "$RULES_REPO/scripts/release.py" check
+"$PYTHON" "$RULES_REPO/scripts/release.py" check
 if [ -f "$RULES_REPO/scripts/check_changes.py" ]; then
-    python3 "$RULES_REPO/scripts/check_changes.py" --root .
+    "$PYTHON" "$RULES_REPO/scripts/check_changes.py" --root .
+fi
+
+# 密钥扫描：与规则仓库自身 pre-push 第 1 步同一道闸门，但扫描面不同——shim 不读
+# 被推 ref、也不建 worktree，所以扫的是本仓库工作树（含未跟踪文件，不含 .git）。
+# 缺 gitleaks 时打印含安装提示的警告并继续（明示降级，不静默跳过）；有命中时
+# 阻断，且只列 RuleID / 文件 / 行号：报告已 --redact，Secret/Match 一律不打印。
+if command -v gitleaks >/dev/null 2>&1; then
+    scan_report=$(mktemp)
+    if gitleaks dir . --redact --report-format json --report-path "$scan_report" >/dev/null 2>&1; then
+        echo "[pre-push] 密钥扫描通过：未发现密钥。"
+    else
+        echo "[pre-push] 密钥扫描命中，已中止推送。报告已 --redact；下面只列 RuleID / 文件 / 行号，不打印任何值：" >&2
+        "$PYTHON" - "$scan_report" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    for item in json.load(handle):
+        if not isinstance(item, dict):
+            continue
+        print(
+            "%s  %s:%s"
+            % (
+                item.get("RuleID") or "unknown-rule",
+                item.get("File") or "unknown-file",
+                item.get("StartLine"),
+            ),
+            file=sys.stderr,
+        )
+PY
+        rm -f "$scan_report"
+        exit 1
+    fi
+    rm -f "$scan_report"
+else
+    echo "[pre-push] 警告：未找到 gitleaks 命令，跳过密钥扫描，本次推送没有做密钥检查。安装后可启用：go install github.com/gitleaks/gitleaks/v8@latest，或用发行版包管理器安装 gitleaks。" >&2
 fi
