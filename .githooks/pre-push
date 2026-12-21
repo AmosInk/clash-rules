@@ -22,38 +22,95 @@ if [ -f "$RULES_REPO/scripts/check_changes.py" ]; then
     "$PYTHON" "$RULES_REPO/scripts/check_changes.py" --root .
 fi
 
-# 密钥扫描：与规则仓库自身 pre-push 第 1 步同一道闸门，但扫描面不同——shim 不读
-# 被推 ref、也不建 worktree，所以扫的是本仓库工作树（含未跟踪文件，不含 .git）。
-# 缺 gitleaks 时打印含安装提示的警告并继续（明示降级，不静默跳过）；有命中时
-# 阻断，且只列 RuleID / 文件 / 行号：报告已 --redact，Secret/Match 一律不打印。
-if command -v gitleaks >/dev/null 2>&1; then
+# 密钥扫描：只扫本次被推提交的新增，不扫工作树，也不扫历史提交里的既有硬编码。
+# git 从 stdin 传入 <local_ref> <local_sha> <remote_ref> <remote_sha>：远端旧 sha
+# 非全零时扫 remote_sha..local_sha；新分支（远端旧 sha 全零）扫该 ref 尚未出现在
+# 任何远端上的提交（<local_sha> --not --remotes）；删除 ref（local_sha 全零）跳过。
+# 缺 gitleaks 时打印含安装提示的警告并继续（明示降级，不静默跳过）；有命中时阻断，
+# 且只列 RuleID / 文件 / 行号：报告已 --redact，Secret/Match 一律不打印。扫描器
+# 自身失败（非 0 退出且报告无法解析或为空）也阻断，不把「工具坏了」当成「没有密钥」。
+# stdin 没有 ref（手工运行或只推标签/删除 ref）时打印说明并跳过，不退回全树扫描。
+scan_zero=0000000000000000000000000000000000000000
+scan_ranges=""
+if [ ! -t 0 ]; then
+    while read -r local_ref local_sha remote_ref remote_sha; do
+        [ -n "$local_sha" ] || continue
+        if [ "$local_sha" = "$scan_zero" ]; then
+            continue
+        fi
+        if ! git cat-file -e "$local_sha^{commit}" 2>/dev/null; then
+            continue
+        fi
+        if [ -z "$remote_sha" ] || [ "$remote_sha" = "$scan_zero" ]; then
+            scan_ranges="$scan_ranges$local_sha --not --remotes
+"
+        else
+            scan_ranges="$scan_ranges$remote_sha..$local_sha
+"
+        fi
+    done
+fi
+
+if [ -z "$scan_ranges" ]; then
+    echo "[pre-push] 未从 stdin 读到要推的 commit ref（手工运行或只推标签/删除 ref），跳过密钥扫描；不退回全树扫描。"
+elif ! command -v gitleaks >/dev/null 2>&1; then
+    echo "[pre-push] 警告：未找到 gitleaks 命令，跳过密钥扫描，本次推送没有做密钥检查。安装后可启用：go install github.com/gitleaks/gitleaks/v8@latest，或用发行版包管理器安装 gitleaks。" >&2
+else
     scan_report=$(mktemp)
-    if gitleaks dir . --redact --report-format json --report-path "$scan_report" >/dev/null 2>&1; then
-        echo "[pre-push] 密钥扫描通过：未发现密钥。"
-    else
-        echo "[pre-push] 密钥扫描命中，已中止推送。报告已 --redact；下面只列 RuleID / 文件 / 行号，不打印任何值：" >&2
-        "$PYTHON" - "$scan_report" <<'PY'
+    scan_findings=""
+    scan_error=""
+    while IFS= read -r scan_range; do
+        [ -n "$scan_range" ] || continue
+        scan_rc=0
+        : > "$scan_report"
+        gitleaks git --log-opts="$scan_range" --redact --report-format json --report-path "$scan_report" >/dev/null 2>&1 || scan_rc=$?
+        if [ "$scan_rc" -eq 0 ]; then
+            continue
+        fi
+        findings=$("$PYTHON" - "$scan_report" <<'PY'
 import json
 import sys
 
-with open(sys.argv[1], encoding="utf-8") as handle:
-    for item in json.load(handle):
-        if not isinstance(item, dict):
-            continue
-        print(
-            "%s  %s:%s"
-            % (
-                item.get("RuleID") or "unknown-rule",
-                item.get("File") or "unknown-file",
-                item.get("StartLine"),
-            ),
-            file=sys.stderr,
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        data = json.load(handle)
+except (OSError, ValueError):
+    print("REPORT-UNREADABLE")
+    raise SystemExit(0)
+if not isinstance(data, list):
+    print("REPORT-UNREADABLE")
+    raise SystemExit(0)
+for item in data:
+    if not isinstance(item, dict):
+        continue
+    print(
+        "%s  %s:%s"
+        % (
+            item.get("RuleID") or "unknown-rule",
+            item.get("File") or "unknown-file",
+            item.get("StartLine"),
         )
+    )
 PY
-        rm -f "$scan_report"
+)
+        if [ "$findings" = "REPORT-UNREADABLE" ] || [ -z "$findings" ]; then
+            scan_error="gitleaks 退出码 $scan_rc，范围 $scan_range 的报告无法解析或为空"
+            break
+        fi
+        scan_findings="$scan_findings$findings
+"
+    done <<EOF
+$scan_ranges
+EOF
+    rm -f "$scan_report"
+    if [ -n "$scan_error" ]; then
+        echo "[pre-push] 密钥扫描失败：$scan_error；拒绝在未校验密钥的情况下推送。" >&2
         exit 1
     fi
-    rm -f "$scan_report"
-else
-    echo "[pre-push] 警告：未找到 gitleaks 命令，跳过密钥扫描，本次推送没有做密钥检查。安装后可启用：go install github.com/gitleaks/gitleaks/v8@latest，或用发行版包管理器安装 gitleaks。" >&2
+    if [ -n "$scan_findings" ]; then
+        echo "[pre-push] 密钥扫描命中，已中止推送。报告已 --redact；下面只列 RuleID / 文件 / 行号，不打印任何值：" >&2
+        printf '%s' "$scan_findings" >&2
+        exit 1
+    fi
+    echo "[pre-push] 密钥扫描通过：未发现密钥。"
 fi
